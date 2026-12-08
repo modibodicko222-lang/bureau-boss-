@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bureau Boss - Moro Builder</title>
+<style>
+body{margin:0;background:#0A120A;color:#fff;font-family:Arial;padding:14px}
+.box{background:#1A2A1A;border-radius:16px;padding:14px;margin-bottom:12px}
+input,textarea{width:100%;padding:12px;border:0;border-radius:10px;background:#2E3B2E;color:#fff;margin-bottom:8px}
+button{border:0;padding:12px;border-radius:10px;font-weight:800}.g{background:#22C55E;color:#000}.y{background:#EAB308}.gr{background:#334155;color:#fff}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;background:#2E3B2E;color:#fff}.tabs button.on{background:#22C55E;color:#000}
+.hidden{display:none}.codeBox{display:flex;gap:6px}.codeBox input{width:44px;text-align:center;font-size:20px;font-weight:900}
+</style></head><body>
+<h1>🛠️ Bureau Boss - Moro Builder</h1>
+<p style="color:#999">Tu valides tout ici : Inscriptions, Achats, Demandes</p>
+<div class="tabs"><button class="on" onclick="go('dem',this)">📥 Demandes Apps</button><button onclick="go('ins',this)">👥 Inscriptions</button><button onclick="go('ach',this)">💳 Achats Crédits</button></div>
+
+<div id="p-dem" class="box"><h2>📥 Demandes à traiter</h2><div id="listeDem"></div></div>
+<div id="p-ins" class="box hidden"><h2>👥 Inscriptions à valider</h2><p style="color:#999">Tu valides en envoyant un code à 6 chiffres au client. Mets le même code ici.</p><div id="listeIns"></div>
+<div style="background:#0F2A15;border:1px solid #22C55E;border-radius:14px;padding:14px;margin-top:12px"><b>Validation code à 6 chiffres</b><p style="color:#999;font-size:12px">Code expire dans 04:59</p><div class="codeBox"><input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"><input maxlength="1"></div><button class="g" style="margin-top:10px;width:100%" onclick="alert('Code envoyé au client par WhatsApp')">📩 Envoyer le code au client</button></div></div>
+<div id="p-ach" class="box hidden"><h2>💳 Achats de crédits à valider</h2><p style="color:#999">Prix : 1 crédit = 500F | 5 = 2000F | 10 = 3500F | 20 = 6000F</p><div id="listeAch"></div></div>
+
+<script>
+function go(p,btn){['dem','ins','ach'].forEach(x=>document.getElementById('p-'+x).classList.add('hidden'));document.getElementById('p-'+p).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');render();}
+function render(){
+let demandes=JSON.parse(localStorage.getItem('builder_demandes')||'[]');
+let achats=JSON.parse(localStorage.getItem('builder_achats')||'[]');
+let user=JSON.parse(localStorage.getItem('builder_user')||'null');
+let h='';if(demandes.length===0)h='<p style="color:#999">Aucune demande. Exemple : EcoTask, ShopLocal...</p>';
+demandes.forEach((d,i)=>{h+=`<div style="background:#2E3B2E;padding:12px;border-radius:12px;margin-bottom:10px"><b>${d.nomApp}</b> par ${d.nom} (${d.wa})<br><small>${d.date} - ${d.statut}</small><br><small>Lien: ${d.lien||'Non'}</small><br><textarea style="height:70px;background:#000;color:#0F0">${d.html||''}</textarea><b>Dépôt des fichiers</b><input id="res${i}" placeholder="Lien fichier HTML créé" value="${d.lienResult||''}"><input id="apk${i}" placeholder="Lien APK" value="${d.lienApk||''}"><button class="g" onclick="validerDem(${i})">✅ Envoyer au client</button></div>`;});
+document.getElementById('listeDem').innerHTML=h;
+let hi='';if(!user)hi='<p style="color:#999">Aucune inscription en attente.</p>';
+else{hi=`<div style="background:#2E3B2E;padding:12px;border-radius:12px"><b>${user.prenom} ${user.nom}</b> - ${user.wa}<br>Validé: ${user.valide?'Oui ✅':'Non ⏳'} - Crédits: ${user.credits}<br><input id="codeGen" placeholder="Code à 6 chiffres" value="${user.codeAttendu||''}"><button class="g" onclick="genCode()">🎲 Générer code</button><button class="y" onclick="validerIns()">✅ Valider + Donner 3 crédits gratuits</button></div>`;}
+document.getElementById('listeIns').innerHTML=hi;
+let ha='';if(achats.length===0)ha='<p style="color:#999">Aucun achat. Quand un client achète, il apparaît ici.</p>';
+achats.forEach((a,i)=>{ha+=`<div style="background:#2E3B2E;padding:12px;border-radius:12px;margin-bottom:10px"><b>${a.nom}</b> veut ${a.nb} crédits pour ${a.prix}F<br><small>Code SMS: ${a.code} - ${a.date} - ${a.statut}</small><br><button class="g" onclick="validerAchat(${i})">✅ Valider - Ajouter ${a.nb} crédits</button></div>`;});
+document.getElementById('listeAch').innerHTML=ha;
+}
+function genCode(){let c=Math.floor(100000+Math.random()*900000).toString();document.getElementById('codeGen').value=c;let u=JSON.parse(localStorage.getItem('builder_user'));u.codeAttendu=c;localStorage.setItem('builder_user',JSON.stringify(u));alert('Code à envoyer au client : '+c);}
+function validerIns(){let c=document.getElementById('codeGen').value;if(c.length!==6){alert('Génère un code à 6 chiffres');return;}let u=JSON.parse(localStorage.getItem('builder_user'));u.codeAttendu=c;u.valide=true;u.credits=3;localStorage.setItem('builder_user',JSON.stringify(u));alert('✅ Validé ! Client a 3 crédits. Envoie-lui le code '+c);render();}
+function validerDem(i){let demandes=JSON.parse(localStorage.getItem('builder_demandes'));demandes[i].lienResult=document.getElementById('res'+i).value;demandes[i].lienApk=document.getElementById('apk'+i).value;demandes[i].statut='✅ Terminé - Téléchargeable';localStorage.setItem('builder_demandes',JSON.stringify(demandes));alert('Envoyé au client !');render();}
+function validerAchat(i){let achats=JSON.parse(localStorage.getItem('builder_achats'));let u=JSON.parse(localStorage.getItem('builder_user'));if(u&&u.wa===achats[i].wa){u.credits+=achats[i].nb;localStorage.setItem('builder_user',JSON.stringify(u));}achats[i].statut='Validé';localStorage.setItem('builder_achats',JSON.stringify(achats));alert('✅ '+achats[i].nb+' crédits ajoutés !');render();}
+render();
+</script></body></html>
